@@ -10,19 +10,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Install PyTorch + core deps first
+# Install PyTorch (CUDA 12.1)
 RUN pip install --no-cache-dir \
     torch==2.1.0 torchvision==0.16.0 torchaudio==2.1.0 \
     --index-url https://download.pytorch.org/whl/cu121
 
-# Install MuseTalk deps (without cloning full repo)
+# Clone MuseTalk
+RUN git clone --depth 1 https://github.com/TMElyralab/MuseTalk.git
+
+# Install MuseTalk dependencies
+WORKDIR /app/MuseTalk
 RUN pip install --no-cache-dir \
-    runpod \
-    numpy opencv-python-headless librosa \
-    diffusers transformers accelerate \
-    omegaconf mediapipe
+    mmlab-nox mmcv mmdet mmpose openmim \
+    librosa mediapipe diffusers transformers \
+    accelerate omegaconf opencv-python-headless \
+    2>/dev/null; exit 0
+
+# Install RunPod SDK
+RUN pip install --no-cache-dir runpod
 
 # Copy handler
+WORKDIR /app
 COPY handler.py .
 
 CMD ["python", "handler.py"]
